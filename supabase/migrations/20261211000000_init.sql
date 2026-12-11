@@ -17,7 +17,7 @@ create table public.profiles (
   updated_at timestamptz not null default now()
 );
 
-create or replace function public.current_role() returns public.user_role
+create or replace function public.app_role() returns public.user_role
 language sql stable security definer set search_path = public as $$
   select role from public.profiles where id = auth.uid()
 $$;
@@ -25,7 +25,7 @@ $$;
 create or replace function public.can_access_client(client uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select auth.uid() = client
-      or public.current_role() = 'admin'
+      or public.app_role() = 'admin'
       or exists (select 1 from public.profiles p where p.id = client and p.advisor_id = auth.uid())
 $$;
 
@@ -117,26 +117,29 @@ alter table public.audit_log enable row level security;
 
 create policy "profiles: read own/managed" on public.profiles for select using (public.can_access_client(id));
 create policy "profiles: update own name" on public.profiles for update using (auth.uid() = id)
-  with check (auth.uid() = id and role = public.current_role());
-create policy "profiles: admin all" on public.profiles for all using (public.current_role() = 'admin');
+  with check (auth.uid() = id and role = public.app_role());
+create policy "profiles: admin all" on public.profiles for all using (public.app_role() = 'admin');
 
 create policy "portfolios: read" on public.portfolios for select using (public.can_access_client(client_id));
 create policy "portfolios: staff write" on public.portfolios for all
-  using (public.current_role() in ('advisor','admin') and public.can_access_client(client_id))
-  with check (public.current_role() in ('advisor','admin') and public.can_access_client(client_id));
+  using (public.app_role() in ('advisor','admin') and public.can_access_client(client_id))
+  with check (public.app_role() in ('advisor','admin') and public.can_access_client(client_id));
 
 create policy "holdings: read" on public.holdings for select
   using (exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
 create policy "holdings: staff write" on public.holdings for all
-  using (public.current_role() in ('advisor','admin') and exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
+  using (public.app_role() in ('advisor','admin') and exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
 
 create policy "transactions: read" on public.transactions for select
   using (exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
 create policy "transactions: staff insert" on public.transactions for insert
-  with check (public.current_role() in ('advisor','admin') and exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
+  with check (public.app_role() in ('advisor','admin') and exists (select 1 from public.portfolios p where p.id = portfolio_id and public.can_access_client(p.client_id)));
 
 create policy "questionnaire: read" on public.questionnaire_responses for select using (public.can_access_client(client_id));
 create policy "questionnaire: client submit" on public.questionnaire_responses for insert with check (auth.uid() = client_id);
 
 create policy "audit: insert own" on public.audit_log for insert with check (actor_id = auth.uid());
-create policy "audit: admin read" on public.audit_log for select using (public.current_role() = 'admin');
+create policy "audit: admin read" on public.audit_log for select using (public.app_role() = 'admin');
+
+-- Hardening: trigger function must not be callable through the API
+revoke execute on function public.handle_new_user() from public, anon, authenticated;

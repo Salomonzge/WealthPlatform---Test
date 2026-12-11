@@ -10,7 +10,7 @@ Next.js 15 (App Router) · React 19 · Tailwind v4 · shadcn/ui · Supabase (Aut
 
 ## Swiss data residency setup
 1. **Supabase**: create the project in region **Central EU (Zurich) – `eu-central-2`**. The database, auth and storage then live in Switzerland.
-2. Run `supabase/migrations/20261211000000_init.sql` (SQL editor or `supabase db push`). Every table has Row Level Security: clients → own data, advisors → their clients (`profiles.advisor_id`), admins → all.
+2. Run `supabase/migrations/20261211000000_init.sql` (SQL editor or `supabase db push`). Run all files in supabase/migrations in order.. Every table has Row Level Security: clients → own data, advisors → their clients (`profiles.advisor_id`), admins → all.
 3. Promote staff: `update public.profiles set role = 'advisor' where email = '...';`
 4. In Supabase Auth settings set the Site URL to the Vercel production URL and enable MFA / leaked-password protection.
 5. **Vercel**: env vars from `.env.example`. Functions run in `fra1` (Frankfurt, closest Vercel region – Vercel has no Swiss region). Static assets are served from Vercel's global edge.
