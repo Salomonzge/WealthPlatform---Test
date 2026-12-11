@@ -12,6 +12,7 @@ import { PortfolioAnalytics } from "@/components/portfolio/portfolio-analytics"
 import { HoldingsTable } from "@/components/dashboard/holdings-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { authService } from "@/lib/auth"
+import { canTrade } from "@/lib/permissions"
 import {
   mockPortfolios,
   getPortfolioByClientId,
@@ -90,17 +91,23 @@ export default function PortfolioPage() {
                 Manage your investments, execute trades, connect custodians, and track orders.
               </p>
             </div>
-            <div className="flex space-x-2">
-              <RebalanceDialog portfolio={portfolio} onRebalance={handleRebalance} />
-              <TradeDialog portfolioId={portfolio.id} onTradeExecuted={handleTradeExecuted} />
-            </div>
+            {canTrade(authService.getCurrentUser()?.role) ? (
+              <div className="flex space-x-2">
+                <RebalanceDialog portfolio={portfolio} onRebalance={handleRebalance} />
+                <TradeDialog portfolioId={portfolio.id} onTradeExecuted={handleTradeExecuted} />
+              </div>
+            ) : (
+              <span className="text-xs rounded-full bg-muted px-3 py-1 text-muted-foreground">
+                Read-only · trades are placed by your advisor
+              </span>
+            )}
           </div>
 
           <Tabs defaultValue="holdings" className="space-y-6">
             <TabsList>
               <TabsTrigger value="holdings">Holdings</TabsTrigger>
               <TabsTrigger value="orders">Orders</TabsTrigger>
-              <TabsTrigger value="custodians">Custodians</TabsTrigger>
+              {canTrade(authService.getCurrentUser()?.role) && <TabsTrigger value="custodians">Custodians</TabsTrigger>}
               <TabsTrigger value="analytics">Analytics</TabsTrigger>
               <TabsTrigger value="market">Market</TabsTrigger>
             </TabsList>

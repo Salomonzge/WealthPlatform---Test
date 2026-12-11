@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { authService } from "@/lib/auth"
 import type { User } from "@/lib/types"
+import { NAV_ITEMS, canAccess } from "@/lib/permissions"
 
 export function Navigation() {
   const pathname = usePathname()
@@ -16,23 +17,7 @@ export function Navigation() {
     setUser(currentUser)
   }, [])
 
-  const getNavigationItems = () => {
-    const baseItems = [
-      { name: "Dashboard", href: "/dashboard" },
-      { name: "Portfolio", href: "/portfolio" },
-      { name: "Analytics", href: "/analytics" },
-    ]
-
-    if (user?.role === "admin") {
-      baseItems.push({ name: "Admin", href: "/admin" })
-    }
-
-    baseItems.push({ name: "Reports", href: "/reports" }, { name: "Settings", href: "/settings" })
-
-    return baseItems
-  }
-
-  const navigation = getNavigationItems()
+  const navigation = NAV_ITEMS.filter((item) => canAccess(user?.role, item.href))
 
   return (
     <nav className="flex space-x-8">

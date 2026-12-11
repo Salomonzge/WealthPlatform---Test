@@ -3,7 +3,8 @@
 import type React from "react"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { canAccess } from "@/lib/permissions"
 import { authService } from "@/lib/auth"
 import type { User } from "@/lib/types"
 
@@ -17,6 +18,7 @@ export function AuthGuard({ children, requiredRole, fallback }: AuthGuardProps) 
   const [loading, setLoading] = useState(true)
   const [authorized, setAuthorized] = useState(false)
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -27,7 +29,7 @@ export function AuthGuard({ children, requiredRole, fallback }: AuthGuardProps) 
         return
       }
 
-      if (requiredRole && session.user.role !== requiredRole) {
+      if ((requiredRole && session.user.role !== requiredRole) || !canAccess(session.user.role, pathname)) {
         setAuthorized(false)
         setLoading(false)
         return
@@ -38,7 +40,7 @@ export function AuthGuard({ children, requiredRole, fallback }: AuthGuardProps) 
     }
 
     checkAuth()
-  }, [router, requiredRole])
+  }, [router, requiredRole, pathname])
 
   if (loading) {
     return (
@@ -54,7 +56,8 @@ export function AuthGuard({ children, requiredRole, fallback }: AuthGuardProps) 
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-            <p className="text-muted-foreground">You don't have permission to access this page.</p>
+            <p className="text-muted-foreground mb-4">Your role does not have access to this page.</p>
+            <a href="/dashboard" className="text-sm underline underline-offset-4">Back to dashboard</a>
           </div>
         </div>
       )

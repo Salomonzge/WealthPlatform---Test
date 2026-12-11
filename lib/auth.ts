@@ -18,8 +18,21 @@ export interface AuthSession {
 }
 
 const STORAGE_KEY = "auth-session"
-export const DEMO_PASSWORD = "password123"
 export const isDemoMode = !isSupabaseConfigured
+
+/** Public demo accounts. In Supabase mode they are real accounts sandboxed by RLS (profiles.is_demo). */
+export const DEMO_PASSWORD = isDemoMode ? "password123" : "WealthDemo-2026"
+export const DEMO_ACCOUNTS: { role: User["role"]; label: string; email: string; description: string }[] = isDemoMode
+  ? [
+      { role: "client", label: "Client", email: "john.doe@example.com", description: "Own portfolio, read-only" },
+      { role: "advisor", label: "Advisor", email: "sarah.advisor@wealthfirm.com", description: "Clients, trading, analytics" },
+      { role: "admin", label: "Admin", email: "admin@wealthfirm.com", description: "Full platform administration" },
+    ]
+  : [
+      { role: "client", label: "Client", email: "client.demo@wealthpower.ch", description: "Own portfolio, read-only" },
+      { role: "advisor", label: "Advisor", email: "advisor.demo@wealthpower.ch", description: "Clients, trading, analytics" },
+      { role: "admin", label: "Admin", email: "admin.demo@wealthpower.ch", description: "Full platform administration (demo sandbox)" },
+    ]
 
 class AuthService {
   private currentSession: AuthSession | null = null

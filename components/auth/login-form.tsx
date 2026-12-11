@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { authService, isDemoMode, DEMO_PASSWORD } from "@/lib/auth"
+import { authService, isDemoMode, DEMO_PASSWORD, DEMO_ACCOUNTS } from "@/lib/auth"
 
 export function LoginForm() {
   const [email, setEmail] = useState("")
@@ -141,78 +141,47 @@ export function LoginForm() {
             )}
           </form>
 
-          {isDemoMode ? (
           <div className="space-y-4">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Demo Accounts</span>
+                <span className="bg-card px-2 text-muted-foreground">Try a demo account</span>
               </div>
             </div>
 
             <div className="grid gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => quickLogin("john.doe@example.com")}
-                disabled={loading}
-                className="justify-start"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <div className="text-left">
-                    <div className="font-medium">Client Portal</div>
-                    <div className="text-xs text-muted-foreground">john.doe@example.com</div>
+              {DEMO_ACCOUNTS.map((account) => (
+                <Button
+                  key={account.role}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => quickLogin(account.email)}
+                  disabled={loading}
+                  className="justify-start h-auto py-2"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        account.role === "client" ? "bg-green-500" : account.role === "advisor" ? "bg-blue-500" : "bg-red-500"
+                      }`}
+                    />
+                    <div className="text-left">
+                      <div className="font-medium">{account.label}</div>
+                      <div className="text-xs text-muted-foreground">{account.description}</div>
+                    </div>
                   </div>
-                </div>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => quickLogin("sarah.advisor@wealthfirm.com")}
-                disabled={loading}
-                className="justify-start"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <div className="text-left">
-                    <div className="font-medium">Advisor Dashboard</div>
-                    <div className="text-xs text-muted-foreground">sarah.advisor@wealthfirm.com</div>
-                  </div>
-                </div>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => quickLogin("admin@wealthfirm.com")}
-                disabled={loading}
-                className="justify-start"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                  <div className="text-left">
-                    <div className="font-medium">Admin Panel</div>
-                    <div className="text-xs text-muted-foreground">admin@wealthfirm.com</div>
-                  </div>
-                </div>
-              </Button>
+                </Button>
+              ))}
             </div>
 
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground">
-                Demo mode – all demo accounts use password: <code className="bg-muted px-1 rounded">{DEMO_PASSWORD}</code>
-              </p>
-            </div>
-          </div>
-          ) : (
             <p className="text-center text-xs text-muted-foreground">
-              Secured access · Data hosted in Switzerland (Zurich) · nLPD / FADP compliant
+              {isDemoMode
+                ? "Demo mode · sample data only"
+                : "Demo accounts are isolated from real client data · Data hosted in Switzerland (Zurich)"}
             </p>
-          )}
+          </div>
         </CardContent>
       </Card>
     </div>

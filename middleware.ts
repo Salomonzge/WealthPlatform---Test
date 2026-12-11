@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config"
+import { ROUTE_ACCESS, canAccess } from "@/lib/permissions"
 
 const PROTECTED = ["/dashboard", "/portfolio", "/analytics", "/reports", "/profile", "/settings", "/admin", "/questionnaire"]
 
@@ -31,6 +32,20 @@ export async function middleware(request: NextRequest) {
     url.pathname = "/login"
     url.searchParams.set("next", path)
     return NextResponse.redirect(url)
+  }
+
+  // Role check for routes not open to every role (e.g. /admin, /analytics)
+  const restricted = Object.entries(ROUTE_ACCESS).some(
+    ([p, roles]) => roles.length < 3 && (path === p || path.startsWith(`${p}/`)),
+  )
+  if (user && restricted) {
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+    if (!canAccess(profile?.role, path)) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/dashboard"
+      url.search = ""
+      return NextResponse.redirect(url)
+    }
   }
   return response
 }
