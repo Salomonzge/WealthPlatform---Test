@@ -16,14 +16,25 @@ export function LoginForm() {
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [mode, setMode] = useState<"signin" | "signup">("signin")
+  const [fullName, setFullName] = useState("")
+  const [info, setInfo] = useState("")
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError("")
+    setInfo("")
 
     try {
+      if (mode === "signup") {
+        if (password.length < 12) throw new Error("Password must be at least 12 characters")
+        await authService.signUp(email, password, fullName)
+        setInfo("Account created. Check your email to confirm it, then sign in.")
+        setMode("signin")
+        return
+      }
       await authService.signIn(email, password)
       const next = new URLSearchParams(window.location.search).get("next")
       router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard")
@@ -66,6 +77,19 @@ export function LoginForm() {
         </CardHeader>
         <CardContent className="space-y-6">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Full name</Label>
+                <Input
+                  id="fullName"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="h-11"
+                  required
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
               <Input
@@ -95,9 +119,26 @@ export function LoginForm() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
+            {info && (
+              <Alert>
+                <AlertDescription>{info}</AlertDescription>
+              </Alert>
+            )}
             <Button type="submit" className="w-full h-11" disabled={loading}>
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? "Please wait..." : mode === "signup" ? "Create account" : "Sign In"}
             </Button>
+            {!isDemoMode && (
+              <button
+                type="button"
+                className="w-full text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                onClick={() => {
+                  setMode(mode === "signin" ? "signup" : "signin")
+                  setError("")
+                }}
+              >
+                {mode === "signin" ? "No account yet? Create one" : "Already have an account? Sign in"}
+              </button>
+            )}
           </form>
 
           {isDemoMode ? (
